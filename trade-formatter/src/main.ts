@@ -1,10 +1,14 @@
 import './style.css'
 import type { ViewMode } from './types'
-import { fills } from './data'
+import type { Fill } from './types'
+import type { IChartApi } from 'lightweight-charts'
+import { fillExamples } from './data'
 import { calculateRoundTripTrades, calculatePerExitTrades, calculatePerEntryTrades } from './transforms'
 import { initializeChart } from './chart'
 
 let currentView: ViewMode = 'roundtrip';
+let currentFills: Fill[] = fillExamples[0].fills;
+let chartInstance: IChartApi | null = null;
 
 function formatTime(date: Date): string {
   return date.toLocaleDateString('en-US', { day: '2-digit', month: 'short' });
@@ -18,7 +22,7 @@ function renderRawFills() {
   const tbody = document.querySelector('#fills-table tbody');
   if (!tbody) return;
 
-  tbody.innerHTML = fills.map(fill => `
+  tbody.innerHTML = currentFills.map(fill => `
     <tr class="${fill.side.toLowerCase()}">
       <td>${formatTime(fill.timestamp)}</td>
       <td>${fill.symbol}</td>
@@ -40,33 +44,9 @@ function renderFormattedTable() {
   const tbody = tableEl.querySelector('tbody');
   if (!thead || !tbody) return;
 
-  if (currentView === 'raw') {
-    titleEl.textContent = 'Raw Fills (Duplicate)';
-    thead.innerHTML = `
-      <tr>
-        <th>Date</th>
-        <th>Symbol</th>
-        <th>Side</th>
-        <th>Qty</th>
-        <th>Price</th>
-        <th>Commission</th>
-        <th>Meta</th>
-      </tr>
-    `;
-    tbody.innerHTML = fills.map(fill => `
-      <tr class="${fill.side.toLowerCase()}">
-        <td>${formatTime(fill.timestamp)}</td>
-        <td>${fill.symbol}</td>
-        <td>${fill.side}</td>
-        <td>${fill.quantity}</td>
-        <td>${formatCurrency(fill.price)}</td>
-        <td>${formatCurrency(fill.commission || 0)}</td>
-        <td>${fill.meta}</td>
-      </tr>
-    `).join('');
-  } else if (currentView === 'roundtrip') {
+  if (currentView === 'roundtrip') {
     titleEl.textContent = 'Round-trip Trade';
-    const trades = calculateRoundTripTrades(fills);
+    const trades = calculateRoundTripTrades(currentFills);
     thead.innerHTML = `
       <tr>
         <th>Symbol</th>
@@ -79,7 +59,7 @@ function renderFormattedTable() {
       </tr>
     `;
     tbody.innerHTML = trades.map(trade => `
-      <tr class="${trade.pnl >= 0 ? 'profit' : 'loss'}">
+      <tr>
         <td>${trade.symbol}</td>
         <td>${formatCurrency(trade.entryPrice)}</td>
         <td>${formatCurrency(trade.exitPrice)}</td>
@@ -91,7 +71,7 @@ function renderFormattedTable() {
     `).join('');
   } else if (currentView === 'perexit') {
     titleEl.textContent = 'Per-Exit Trades';
-    const trades = calculatePerExitTrades(fills);
+    const trades = calculatePerExitTrades(currentFills);
     thead.innerHTML = `
       <tr>
         <th>Date</th>
@@ -104,7 +84,7 @@ function renderFormattedTable() {
       </tr>
     `;
     tbody.innerHTML = trades.map(trade => `
-      <tr class="${trade.pnl >= 0 ? 'profit' : 'loss'}">
+      <tr>
         <td>${formatTime(trade.exitTimestamp)}</td>
         <td>${trade.symbol}</td>
         <td>${formatCurrency(trade.entryPrice)}</td>
@@ -116,7 +96,7 @@ function renderFormattedTable() {
     `).join('');
   } else if (currentView === 'perentry') {
     titleEl.textContent = 'Per-Entry Trades';
-    const trades = calculatePerEntryTrades(fills);
+    const trades = calculatePerEntryTrades(currentFills);
     thead.innerHTML = `
       <tr>
         <th>Date</th>
@@ -129,7 +109,7 @@ function renderFormattedTable() {
       </tr>
     `;
     tbody.innerHTML = trades.map(trade => `
-      <tr class="${trade.pnl >= 0 ? 'profit' : 'loss'}">
+      <tr>
         <td>${formatTime(trade.entryTimestamp)}</td>
         <td>${trade.symbol}</td>
         <td>${formatCurrency(trade.entryPrice)}</td>
@@ -153,27 +133,60 @@ function updateView(mode: ViewMode) {
   renderFormattedTable();
 }
 
+function updateExample(exampleId: string) {
+  const example = fillExamples.find(ex => ex.id === exampleId);
+  if (!example) return;
+
+  currentFills = example.fills;
+
+  // Update tab states
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.querySelector(`#tab-${exampleId}`)?.classList.add('active');
+
+  // Re-render everything
+  renderRawFills();
+  renderFormattedTable();
+
+  // Update chart while preserving zoom
+  const chartContainer = document.querySelector('#chart') as HTMLElement;
+  if (chartContainer && chartInstance) {
+    // Preserve the current visible range (zoom state)
+    const visibleRange = chartInstance.timeScale().getVisibleRange();
+
+    // Reinitialize chart with new data
+    chartInstance = initializeChart(chartContainer, currentFills);
+
+    // Restore the zoom level if we had one
+    if (visibleRange) {
+      chartInstance.timeScale().setVisibleRange(visibleRange);
+    }
+  }
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
   const chartContainer = document.querySelector('#chart') as HTMLElement;
   if (chartContainer) {
-    initializeChart(chartContainer, fills);
+    chartInstance = initializeChart(chartContainer, currentFills);
   }
 
   renderRawFills();
   renderFormattedTable();
 
-  // Set up button handlers
-  document.querySelector('#btn-raw')?.addEventListener('click', () => updateView('raw'));
+  // Set up tab handlers
+  fillExamples.forEach(example => {
+    document.querySelector(`#tab-${example.id}`)?.addEventListener('click', () => updateExample(example.id));
+  });
+
+  // Set up view mode button handlers
   document.querySelector('#btn-roundtrip')?.addEventListener('click', () => updateView('roundtrip'));
   document.querySelector('#btn-perexit')?.addEventListener('click', () => updateView('perexit'));
   document.querySelector('#btn-perentry')?.addEventListener('click', () => updateView('perentry'));
 
   // Set up keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    if (e.key === '1') updateView('raw');
-    if (e.key === '2') updateView('roundtrip');
-    if (e.key === '3') updateView('perexit');
-    if (e.key === '4') updateView('perentry');
+    if (e.key === '1') updateView('roundtrip');
+    if (e.key === '2') updateView('perexit');
+    if (e.key === '3') updateView('perentry');
   });
 });

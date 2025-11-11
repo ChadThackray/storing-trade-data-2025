@@ -8,6 +8,14 @@
   </head>
   <body>
     <div id="app">
+      <div class="sidebar">
+        <div class="tabs">
+          <button id="tab-basic" class="tab-btn active">Split Entry</button>
+          <button id="tab-split-exit" class="tab-btn">Split Exit</button>
+          <button id="tab-complex" class="tab-btn">2x Buy, 25/75 Exit</button>
+        </div>
+      </div>
+
       <div class="container">
         <div class="chart-section">
           <h2>Price Chart</h2>
@@ -45,17 +53,14 @@
 
       <footer>
         <div class="hotkeys">
-          <button id="btn-raw" class="hotkey-btn">
-            <kbd>1</kbd> Raw Fills
-          </button>
           <button id="btn-roundtrip" class="hotkey-btn active">
-            <kbd>2</kbd> Round-trip
+            <kbd>1</kbd> Round-trip
           </button>
           <button id="btn-perexit" class="hotkey-btn">
-            <kbd>3</kbd> Per-Exit
+            <kbd>2</kbd> Per-Exit
           </button>
           <button id="btn-perentry" class="hotkey-btn">
-            <kbd>4</kbd> Per-Entry
+            <kbd>3</kbd> Per-Entry
           </button>
         </div>
       </footer>

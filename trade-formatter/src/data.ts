@@ -1,8 +1,14 @@
 import type { Fill } from './types';
 import type { CandlestickData } from 'lightweight-charts';
 
-// Hardcoded fill data: 2 buys on different bars, then 1 sell - all at open prices
-export const fills: Fill[] = [
+export type FillExample = {
+  id: string;
+  name: string;
+  fills: Fill[];
+};
+
+// Example 1: 2 buys on different bars, then 1 sell - all at open prices
+const basicExample: Fill[] = [
   {
     timestamp: new Date('2025-10-17T09:00:00'),
     symbol: 'BTCUSDT',
@@ -31,6 +37,86 @@ export const fills: Fill[] = [
     meta: 'momentum'
   }
 ];
+
+// Example 2: 1 buy followed by two 50/50 sells
+const splitExitExample: Fill[] = [
+  {
+    timestamp: new Date('2025-10-17T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'BUY',
+    quantity: 1.0,
+    price: 108194.27,
+    commission: 10.00,
+    meta: 'momentum'
+  },
+  {
+    timestamp: new Date('2025-10-19T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'SELL',
+    quantity: 0.5,
+    price: 107185.00,
+    commission: 5.00,
+    meta: 'momentum'
+  },
+  {
+    timestamp: new Date('2025-10-21T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'SELL',
+    quantity: 0.5,
+    price: 110532.09,
+    commission: 5.00,
+    meta: 'momentum'
+  }
+];
+
+// Example 3: Buy twice, then sell 25/75 split
+const complexExample: Fill[] = [
+  {
+    timestamp: new Date('2025-10-16T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'BUY',
+    quantity: 1.0,
+    price: 110763.28,
+    commission: 10.00,
+    meta: 'momentum'
+  },
+  {
+    timestamp: new Date('2025-10-17T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'BUY',
+    quantity: 1.0,
+    price: 108194.27,
+    commission: 10.00,
+    meta: 'momentum'
+  },
+  {
+    timestamp: new Date('2025-10-20T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'SELL',
+    quantity: 0.5,
+    price: 108642.77,
+    commission: 5.00,
+    meta: 'momentum'
+  },
+  {
+    timestamp: new Date('2025-10-21T09:00:00'),
+    symbol: 'BTCUSDT',
+    side: 'SELL',
+    quantity: 1.5,
+    price: 110532.09,
+    commission: 15.00,
+    meta: 'momentum'
+  }
+];
+
+export const fillExamples: FillExample[] = [
+  { id: 'basic', name: 'Split Entry', fills: basicExample },
+  { id: 'split-exit', name: 'Split Exit', fills: splitExitExample },
+  { id: 'complex', name: '2x Buy, 25/75 Exit', fills: complexExample }
+];
+
+// Default export for backward compatibility
+export const fills: Fill[] = basicExample;
 
 // Candlestick data from Binance (31 days of realistic BTC data)
 export const candlestickData: CandlestickData[] = [

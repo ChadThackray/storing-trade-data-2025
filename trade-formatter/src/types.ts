@@ -31,7 +31,7 @@ export type PerExitTrade = {
   meta: string;
 }
 
-export type ViewMode = 'raw' | 'roundtrip' | 'perexit' | 'perentry';
+export type ViewMode = 'roundtrip' | 'perexit' | 'perentry';
 
 export type PerEntryTrade = {
   symbol: string;
