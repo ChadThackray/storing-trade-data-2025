@@ -33,6 +33,7 @@ export function initializeChart(container: HTMLElement, fills: Fill[]) {
     wickUpColor: '#26a69a',
     wickDownColor: '#ef5350',
     lastValueVisible: false,
+    priceLineVisible: false,
   });
 
   candlestickSeries.setData(candlestickData);
